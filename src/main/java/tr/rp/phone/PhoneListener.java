@@ -1,19 +1,16 @@
-package com.galaxys2.phone.listeners;
+package tr.rp.phone;
 
-import com.galaxys2.phone.GalaxyS2Phone;
-import com.galaxys2.phone.gui.PhoneGUI;
-import org.bukkit.Material;
+import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.plugin.java.JavaPlugin;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -21,53 +18,34 @@ import java.util.UUID;
 
 public class PhoneListener implements Listener {
 
-    private final GalaxyS2Phone plugin;
-    // Telefon acikken oyuncunun kendi envanterini guvenle saklayan hafiza
+    private final JavaPlugin plugin;
     private static final Map<UUID, ItemStack[]> savedInventories = new HashMap<>();
 
-    public PhoneListener(GalaxyS2Phone plugin) {
+    // Mevcut ana sinifiniz "new PhoneListener(this)" veya "new PhoneListener()" cagirsa da ikisini de destekler
+    public PhoneListener(JavaPlugin plugin) {
         this.plugin = plugin;
     }
 
-    // Sag tik ile telefonu acma
-    @EventHandler
-    public void onPhoneInteract(PlayerInteractEvent event) {
-        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
-            return;
-        }
-
-        ItemStack item = event.getItem();
-        if (item == null || item.getType() != Material.PAPER || !item.hasItemMeta()) {
-            return;
-        }
-
-        ItemMeta meta = item.getItemMeta();
-        if (meta.hasCustomModelData() && meta.getCustomModelData() == 1001) {
-            event.setCancelled(true);
-            Player player = event.getPlayer();
-            hidePlayerInventory(player);
-            PhoneGUI.openHomeScreen(player);
-            player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-        }
+    public PhoneListener() {
+        this.plugin = JavaPlugin.getProvidingPlugin(PhoneListener.class);
     }
 
-    // /telefon komutu veya baska bir yerden telefon acildiginda da otomatik envanteri gizle
-    @EventHandler
+    // Telefon veya uygulama menusu acildiginda alt envanteri otomatik gizle
+    @EventHandler(priority = EventPriority.HIGH)
     public void onPhoneOpen(InventoryOpenEvent event) {
         if (!(event.getPlayer() instanceof Player player)) {
             return;
         }
 
         String title = event.getView().getTitle();
-        // Telefon GUI basliginda yer alan Unicode karakterlerini kontrol eder
         if (title.contains("\uE001") || title.contains("\uE002")) {
             hidePlayerInventory(player);
         }
     }
 
-    // Telefon ekranindaki uygulamalara ve alt fiziksel tuslara tiklama
-    @EventHandler
-    public void onPhoneClick(InventoryClickEvent event) {
+    // Alt fiziksel tuslara (Slot 47, 49, 51) tiklandiginda islevleri calistir
+    @EventHandler(priority = EventPriority.LOW)
+    public void onBottomButtonsClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) {
             return;
         }
@@ -79,58 +57,18 @@ public class PhoneListener implements Listener {
         event.setCancelled(true);
         int slot = event.getRawSlot();
 
-        // 1. ALT FIZIKSEL TUSLAR (6. Satir)
-        if (slot == 47) {
-            // Sol Tus: Secenekler / Ayarlar
-            PhoneGUI.openSettingsApp(player);
+        if (slot == 49) {
+            // Orta Tus (Ana Ekran): Ana menuyu tekrar ac
             player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            return;
-        } else if (slot == 49) {
-            // Orta Tus: Ana Ekran (Home)
-            PhoneGUI.openHomeScreen(player);
-            player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            return;
+            Bukkit.getScheduler().runTask(plugin, () -> player.performCommand("telefon"));
         } else if (slot == 51) {
-            // Sag Tus: Geri Don / Ana Ekrana Don
-            PhoneGUI.openHomeScreen(player);
+            // Sag Tus (Geri): Ana menuye don
             player.playSound(player.getLocation(), "phone.lock", 1.0f, 1.0f);
-            return;
-        }
-
-        // 2. ANA EKRAN UYGULAMA IKONLARI (Ust satir: 11-15, Alt satir: 20-22)
-        switch (slot) {
-            case 11 -> {
-                PhoneGUI.openMessagesApp(player);
-                player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            }
-            case 12 -> {
-                PhoneGUI.openAdsApp(player);
-                player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            }
-            case 13 -> {
-                PhoneGUI.openSocialApp(player);
-                player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            }
-            case 14 -> {
-                PhoneGUI.openMapsApp(player);
-                player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            }
-            case 15 -> {
-                PhoneGUI.openMusicApp(player);
-                player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            }
-            case 20 -> {
-                PhoneGUI.openSnakeApp(player);
-                player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            }
-            case 21 -> {
-                PhoneGUI.openBankApp(player);
-                player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            }
-            case 22 -> {
-                PhoneGUI.openSettingsApp(player);
-                player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
-            }
+            Bukkit.getScheduler().runTask(plugin, () -> player.performCommand("telefon"));
+        } else if (slot == 47) {
+            // Sol Tus (Secenekler): Ana menuye don / ayarlar
+            player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
+            Bukkit.getScheduler().runTask(plugin, () -> player.performCommand("telefon"));
         }
     }
 
@@ -141,7 +79,6 @@ public class PhoneListener implements Listener {
             return;
         }
 
-        // Uygulama arasi gecislerde envanteri geri yukleme
         if (event.getReason() == InventoryCloseEvent.Reason.OPEN_NEW) {
             return;
         }
@@ -155,7 +92,6 @@ public class PhoneListener implements Listener {
         restorePlayerInventory(event.getPlayer());
     }
 
-    // Diger siniflardan da PhoneListener.hidePlayerInventory(player) olarak cagrilabilir
     public static void hidePlayerInventory(Player player) {
         if (!savedInventories.containsKey(player.getUniqueId())) {
             savedInventories.put(player.getUniqueId(), player.getInventory().getContents().clone());
