@@ -1,0 +1,29 @@
+name: Build GalaxyS2Phone JAR
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodlari cek
+        uses: actions/checkout@v4
+
+      - name: Java 21 Kur
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+
+      - name: Maven ile JAR derle
+        run: mvn clean package
+
+      - name: JAR dosyasini indirilebilir yap
+        uses: actions/upload-artifact@v4
+        with:
+          name: GalaxyS2Phone-1.0.0
+          path: target/GalaxyS2Phone-1.0.0.jar
