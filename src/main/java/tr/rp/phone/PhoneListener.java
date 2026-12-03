@@ -9,6 +9,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
@@ -22,7 +23,7 @@ public class PhoneListener implements Listener {
 
     private final GalaxyS2Phone plugin;
     // Telefon acikken oyuncunun kendi envanterini guvenle saklayan hafiza
-    private final Map<UUID, ItemStack[]> savedInventories = new HashMap<>();
+    private static final Map<UUID, ItemStack[]> savedInventories = new HashMap<>();
 
     public PhoneListener(GalaxyS2Phone plugin) {
         this.plugin = plugin;
@@ -41,13 +42,26 @@ public class PhoneListener implements Listener {
         }
 
         ItemMeta meta = item.getItemMeta();
-        // Galaxy S2 CustomModelData kontrolu (1001)
         if (meta.hasCustomModelData() && meta.getCustomModelData() == 1001) {
             event.setCancelled(true);
             Player player = event.getPlayer();
             hidePlayerInventory(player);
             PhoneGUI.openHomeScreen(player);
             player.playSound(player.getLocation(), "phone.touch", 1.0f, 1.0f);
+        }
+    }
+
+    // /telefon komutu veya baska bir yerden telefon acildiginda da otomatik envanteri gizle
+    @EventHandler
+    public void onPhoneOpen(InventoryOpenEvent event) {
+        if (!(event.getPlayer() instanceof Player player)) {
+            return;
+        }
+
+        String title = event.getView().getTitle();
+        // Telefon GUI basliginda yer alan Unicode karakterlerini kontrol eder
+        if (title.contains("\uE001") || title.contains("\uE002")) {
+            hidePlayerInventory(player);
         }
     }
 
@@ -58,7 +72,6 @@ public class PhoneListener implements Listener {
             return;
         }
 
-        // Eger oyuncunun envanteri telefon icin gizlendiyse tum tiklamalari kilitle (esya calinmasini onler)
         if (!savedInventories.containsKey(player.getUniqueId())) {
             return;
         }
@@ -128,7 +141,7 @@ public class PhoneListener implements Listener {
             return;
         }
 
-        // Uygulama arasi gecislerde (OPEN_NEW) envanteri geri yukleme, sadece tamamen kapatilinca geri yukle
+        // Uygulama arasi gecislerde envanteri geri yukleme
         if (event.getReason() == InventoryCloseEvent.Reason.OPEN_NEW) {
             return;
         }
@@ -142,13 +155,18 @@ public class PhoneListener implements Listener {
         restorePlayerInventory(event.getPlayer());
     }
 
-    // Yardimci Metotlar: Envanteri Gizle ve Geri Yukle
-    public void hidePlayerInventory(Player player) {
+    // Diger siniflardan da PhoneListener.hidePlayerInventory(player) olarak cagrilabilir
+    public static void hidePlayerInventory(Player player) {
         if (!savedInventories.containsKey(player.getUniqueId())) {
             savedInventories.put(player.getUniqueId(), player.getInventory().getContents().clone());
             player.getInventory().clear();
         }
     }
 
-    public void restorePlayerInventory(Player player) {
-        if (savedInventories
+    public static void restorePlayerInventory(Player player) {
+        if (savedInventories.containsKey(player.getUniqueId())) {
+            player.getInventory().setContents(savedInventories.remove(player.getUniqueId()));
+            player.playSound(player.getLocation(), "phone.lock", 1.0f, 1.0f);
+        }
+    }
+}
