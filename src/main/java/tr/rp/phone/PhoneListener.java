@@ -72,13 +72,12 @@ public class PhoneListener implements Listener {
         PhoneManager pm = plugin.getPhoneManager();
         String app = pm.getCurrentApp(player.getUniqueId());
 
-        // Hardware Bottom Buttons (47: Seçenekler, 49: Ana Ekran, 51: Geri)
-        if (slot == 47) {
+        if (slot == 48) {
             pm.playTouchSound(player);
             pm.openSettingsApp(player);
             return;
         }
-        if (slot == 49 || slot == 51) {
+        if (slot == 49 || slot == 50) {
             pm.playTouchSound(player);
             pm.openHomeScreen(player);
             return;
