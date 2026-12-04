@@ -188,7 +188,7 @@ public class PhoneManager {
         player.openInventory(inv);
     }
 
-    // --- SNAKE MINI-GAME ---
+    // --- SNAKE MINI-222GAME ---
     public void openSnakeApp(Player player) {
         stopSnake(player.getUniqueId());
         currentApp.put(player.getUniqueId(), "SNAKE");
