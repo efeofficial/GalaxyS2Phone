@@ -12,14 +12,19 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class PhoneListener implements Listener {
-private static final java.util.Map<java.util.UUID, org.bukkit.inventory.ItemStack[]> savedInventories = new java.util.HashMap<>();
-    
+
+    private static final Map<UUID, ItemStack[]> savedInventories = new HashMap<>();
     private final GalaxyS2Plugin plugin;
 
     public PhoneListener(GalaxyS2Plugin plugin) {
@@ -42,10 +47,23 @@ private static final java.util.Map<java.util.UUID, org.bukkit.inventory.ItemStac
     }
 
     @EventHandler
+    public void onPhoneOpenHide(InventoryOpenEvent event) {
+        if (event.getPlayer() instanceof Player player) {
+            String title = PlainTextComponentSerializer.plainText().serialize(event.getView().title());
+            if (title.contains("\uE001") || title.contains("\uE002")) {
+                if (!savedInventories.containsKey(player.getUniqueId())) {
+                    savedInventories.put(player.getUniqueId(), player.getInventory().getContents().clone());
+                    player.getInventory().clear();
+                }
+            }
+        }
+    }
+
+    @EventHandler
     public void onInventoryClick(InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         String title = PlainTextComponentSerializer.plainText().serialize(event.getView().title());
-        if (!title.contains("") && !title.contains("")) return;
+        if (!title.contains("\uE001") && !title.contains("\uE002")) return;
 
         event.setCancelled(true);
         int slot = event.getRawSlot();
@@ -54,7 +72,12 @@ private static final java.util.Map<java.util.UUID, org.bukkit.inventory.ItemStac
         PhoneManager pm = plugin.getPhoneManager();
         String app = pm.getCurrentApp(player.getUniqueId());
 
-        // Hardware Bottom Buttons
+        // Hardware Bottom Buttons (47: Seçenekler, 49: Ana Ekran, 51: Geri)
+        if (slot == 47) {
+            pm.playTouchSound(player);
+            pm.openSettingsApp(player);
+            return;
+        }
         if (slot == 49 || slot == 51) {
             pm.playTouchSound(player);
             pm.openHomeScreen(player);
@@ -128,6 +151,18 @@ private static final java.util.Map<java.util.UUID, org.bukkit.inventory.ItemStac
     @EventHandler
     public void onInventoryClose(InventoryCloseEvent event) {
         plugin.getPhoneManager().stopSnake(event.getPlayer().getUniqueId());
+        if (event.getReason() == InventoryCloseEvent.Reason.OPEN_NEW) return;
+        if (event.getPlayer() instanceof Player player && savedInventories.containsKey(player.getUniqueId())) {
+            player.getInventory().setContents(savedInventories.remove(player.getUniqueId()));
+        }
+    }
+
+    @EventHandler
+    public void onQuitRestore(PlayerQuitEvent event) {
+        Player player = event.getPlayer();
+        if (savedInventories.containsKey(player.getUniqueId())) {
+            player.getInventory().setContents(savedInventories.remove(player.getUniqueId()));
+        }
     }
 
     @EventHandler
@@ -197,34 +232,6 @@ private static final java.util.Map<java.util.UUID, org.bukkit.inventory.ItemStac
                     plugin.getPhoneManager().openBankApp(player);
                 } catch (NumberFormatException e) {
                     player.sendMessage(Component.text("Lütfen geçerli bir sayı girin!", NamedTextColor.RED));
-               @org.bukkit.event.EventHandler
-public void onPhoneOpenHide(org.bukkit.event.inventory.InventoryOpenEvent event) {
-    if (event.getPlayer() instanceof org.bukkit.entity.Player player) {
-        String title = event.getView().getTitle();
-        if (title.contains("\uE001") || title.contains("\uE002")) {
-            if (!savedInventories.containsKey(player.getUniqueId())) {
-                savedInventories.put(player.getUniqueId(), player.getInventory().getContents().clone());
-                player.getInventory().clear();
-            }
-        }
-    }
-}
-
-@org.bukkit.event.EventHandler
-public void onPhoneCloseRestore(org.bukkit.event.inventory.InventoryCloseEvent event) {
-    if (event.getReason() == org.bukkit.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW) return;
-    if (event.getPlayer() instanceof org.bukkit.entity.Player player && savedInventories.containsKey(player.getUniqueId())) {
-        player.getInventory().setContents(savedInventories.remove(player.getUniqueId()));
-    }
-}
-
-@org.bukkit.event.EventHandler
-public void onQuitRestore(org.bukkit.event.player.PlayerQuitEvent event) {
-    org.bukkit.entity.Player player = event.getPlayer();
-    if (savedInventories.containsKey(player.getUniqueId())) {
-        player.getInventory().setContents(savedInventories.remove(player.getUniqueId()));
-    }
-}
                 }
             }
         });
