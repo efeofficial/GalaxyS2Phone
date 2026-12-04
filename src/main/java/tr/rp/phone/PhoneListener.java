@@ -18,7 +18,8 @@ import org.bukkit.inventory.ItemStack;
 import java.util.List;
 
 public class PhoneListener implements Listener {
-
+private static final java.util.Map<java.util.UUID, org.bukkit.inventory.ItemStack[]> savedInventories = new java.util.HashMap<>();
+    
     private final GalaxyS2Plugin plugin;
 
     public PhoneListener(GalaxyS2Plugin plugin) {
@@ -196,6 +197,34 @@ public class PhoneListener implements Listener {
                     plugin.getPhoneManager().openBankApp(player);
                 } catch (NumberFormatException e) {
                     player.sendMessage(Component.text("Lütfen geçerli bir sayı girin!", NamedTextColor.RED));
+               @org.bukkit.event.EventHandler
+public void onPhoneOpenHide(org.bukkit.event.inventory.InventoryOpenEvent event) {
+    if (event.getPlayer() instanceof org.bukkit.entity.Player player) {
+        String title = event.getView().getTitle();
+        if (title.contains("\uE001") || title.contains("\uE002")) {
+            if (!savedInventories.containsKey(player.getUniqueId())) {
+                savedInventories.put(player.getUniqueId(), player.getInventory().getContents().clone());
+                player.getInventory().clear();
+            }
+        }
+    }
+}
+
+@org.bukkit.event.EventHandler
+public void onPhoneCloseRestore(org.bukkit.event.inventory.InventoryCloseEvent event) {
+    if (event.getReason() == org.bukkit.event.inventory.InventoryCloseEvent.Reason.OPEN_NEW) return;
+    if (event.getPlayer() instanceof org.bukkit.entity.Player player && savedInventories.containsKey(player.getUniqueId())) {
+        player.getInventory().setContents(savedInventories.remove(player.getUniqueId()));
+    }
+}
+
+@org.bukkit.event.EventHandler
+public void onQuitRestore(org.bukkit.event.player.PlayerQuitEvent event) {
+    org.bukkit.entity.Player player = event.getPlayer();
+    if (savedInventories.containsKey(player.getUniqueId())) {
+        player.getInventory().setContents(savedInventories.remove(player.getUniqueId()));
+    }
+}
                 }
             }
         });
