@@ -59,9 +59,9 @@ public class PhoneManager {
     }
 
     private void addHardwareButtons(Inventory inv) {
-        inv.setItem(48, createIcon(1000, "§7Seçenekler / Menü"));
-        inv.setItem(49, createIcon(1000, "§bAna Ekran (Home)"));
-        inv.setItem(50, createIcon(1000, "§cGeri Dön"));
+        inv.setItem(66, createIcon(1000, "§7Seçenekler / Menü"));
+        inv.setItem(68, createIcon(1000, "§bAna Ekran (Home)"));
+        inv.setItem(70, createIcon(1000, "§cGeri Dön"));
     }
 
     public void openHomeScreen(Player player) {
